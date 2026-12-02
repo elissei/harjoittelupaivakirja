@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Omat raportit voivat sisältää yksityisten repojen commit-viestejä.
+raportit/
+*.pdf
+paivakirja-*.md
