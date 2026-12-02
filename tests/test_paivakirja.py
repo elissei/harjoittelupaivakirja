@@ -173,6 +173,15 @@ def test_tiivista_ilman_kirjastoa_tai_avainta(projektit, capsys, monkeypatch):
     assert "| Committeja | 5 |" in md  # raportti tehtiin silti
 
 
+def test_tiivista_ilman_anthropic_kirjastoa(projektit, capsys, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "anthropic", None)  # import epäonnistuu
+    paluu, md, err = aja([str(projektit), "--tiivista"], capsys)
+    assert paluu == 1
+    assert "anthropic-kirjaston" in err and "Traceback" not in err
+    assert "| Committeja | 5 |" in md
+
+
 class _ValeAsiakas:
     def __init__(self):
         self.pyynnot = []

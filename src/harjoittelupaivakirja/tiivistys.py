@@ -29,7 +29,10 @@ def _luo_asiakas():
     except ImportError:
         raise TiivistysVirhe(
             "--tiivista tarvitsee anthropic-kirjaston: pip install -e \".[tiivista]\"") from None
-    return anthropic, anthropic.Anthropic()
+    try:
+        return anthropic, anthropic.Anthropic()
+    except anthropic.AnthropicError:
+        raise TiivistysVirhe("API-avain puuttuu: aseta ANTHROPIC_API_KEY.") from None
 
 
 def tiivista(raportti_md: str, malli: str = OLETUSMALLI) -> str:
@@ -52,6 +55,8 @@ def tiivista(raportti_md: str, malli: str = OLETUSMALLI) -> str:
         raise TiivistysVirhe(f"Claude API vastasi virheellä {e.status_code}.") from None
     except anthropic.APIConnectionError:
         raise TiivistysVirhe("Yhteys Claude API:in epäonnistui.") from None
+    except anthropic.AnthropicError as e:
+        raise TiivistysVirhe(f"Claude API -virhe: {e}") from None
     except TypeError as e:
         # SDK ei löytänyt mitään tunnistetta (ei avainta eikä kirjautumista).
         if "auth" in str(e).lower() or "api_key" in str(e).lower():
