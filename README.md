@@ -63,12 +63,15 @@ Paluukoodi on 0, kun kaikki onnistui, 1, kun raportti tehtiin mutta tiivistelmä
 ## Mitä kerätään
 
 - Commitit kaikista paikallisista ja etähaaroista (`git log --all`), joten myös keskeneräisten haarojen työ näkyy.
-  Sama commit lasketaan vain kerran.
+  Sama commit lasketaan vain kerran, myös silloin, kun sama repo on kansiossa useamman kerran
+  (`git worktree add` -kansio tai klooni). Silloin commit näytetään varsinaisen repon nimellä, ja
+  ohjelma kertoo, montako kaksoiskappaletta jätettiin pois.
 - Merge-commitit jätetään pois.
 - Päivä ratkaistaan tekijän aikaleimasta (author date) koneen aikavyöhykkeellä. Se säilyy rebasessa.
 - Sähköposti verrataan tarkasti, kirjainkoosta välittämättä. Jokaisen repon osoite luetaan erikseen, joten repokohtainen
   `user.email` toimii.
-- Raporttiin tulee commit-viesti kokonaisuudessaan: otsikkorivi ja runko.
+- Raporttiin tulee commit-viesti kokonaisuudessaan: otsikkorivi ja runko. Git-trailerit, kuten
+  `Co-Authored-By` ja `Signed-off-by`, jätetään pois, koska ne eivät kerro tehdystä työstä.
 
 ## Työajan arvio
 

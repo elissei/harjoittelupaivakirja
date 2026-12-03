@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from harjoittelupaivakirja import aika, cli, gitloki, raportti, tiivistys
-from conftest import MUU, OMA, TZ, Repo
+from conftest import MUU, OMA, TZ, Repo, git
 
 TANAAN = date(2026, 12, 3)  # torstai; edellinen viikko on 23.–29.11.2026
 
@@ -233,3 +233,57 @@ def test_pdf_ilman_kirjastoa(projektit, tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(builtins, "__import__", esta)
     paluu, _, err = aja([str(projektit), "--pdf", str(tmp_path / "x.pdf")], capsys)
     assert paluu == 1 and "fpdf2" in err
+
+
+# --- worktree, kloonit ja trailerit ----------------------------------------
+
+def _commit_kansioon(kansio, aika_iso: str, viesti: str) -> None:
+    (kansio / f"{abs(hash(viesti))}.txt").write_text(viesti, encoding="utf-8")
+    git(kansio, "add", "-A")
+    git(kansio, "commit", "-q", "-m", viesti,
+        env={"GIT_AUTHOR_DATE": aika_iso, "GIT_COMMITTER_DATE": aika_iso})
+
+
+def test_worktree_ja_klooni_lasketaan_kerran(tmp_path, capsys):
+    juuri = tmp_path / "Projects"
+    # Pääkansion nimi on aakkosissa viimeisenä: yhteiset commitit näytetään silti sen nimellä.
+    paa = Repo(juuri / "zz-paa")
+    paa.commit("2026-11-24T09:00:00+02:00", "Yhteinen työ")
+    worktree = juuri / "aa-worktree"
+    git(paa.polku, "worktree", "add", "-q", str(worktree))
+    _commit_kansioon(worktree, "2026-11-24T10:00:00+02:00", "Vain worktreen haarassa")
+    klooni = juuri / "zzz-klooni"  # kloonien kesken ensimmäinen aakkosissa voittaa
+    git(juuri, "clone", "-q", str(paa.polku), str(klooni))
+    git(klooni, "config", "user.email", OMA)
+
+    paluu, out, err = aja([str(juuri), "--alku", "2026-11-23", "--loppu", "2026-11-29"], capsys)
+    assert paluu == 0
+    assert "| Committeja | 2 |" in out
+    assert out.count("Yhteinen työ") == 1
+    assert out.count("Vain worktreen haarassa") == 1
+    osio = out.split("### zz-paa", 1)[1]
+    assert "Yhteinen työ" in osio and "Vain worktreen haarassa" in osio
+    assert "aa-worktree" not in out and "zzz-klooni" not in out
+    assert "näytetään vain kerran" in err
+
+
+def test_trailerit_jatetaan_pois(tmp_path, capsys):
+    repo = Repo(tmp_path / "Projects" / "sovellus")
+    repo.commit("2026-11-24T09:00:00+02:00",
+                "Lisää haku\n\nHaku toimii myös ääkkösillä.\n\n"
+                "Co-Authored-By: Avustaja <avustaja@example.com>\nSigned-off-by: Opiskelija <x@example.com>")
+    repo.commit("2026-11-24T09:30:00+02:00",
+                "Pieni korjaus\n\nCo-authored-by: Avustaja <avustaja@example.com>")
+    _, out, _ = aja([str(tmp_path / "Projects"), "--alku", "2026-11-24", "--loppu", "2026-11-24"], capsys)
+    assert "Haku toimii myös ääkkösillä." in out
+    assert "Co-Authored-By" not in out and "co-authored-by" not in out.lower()
+    assert "Signed-off-by" not in out and "example.com" not in out
+
+
+def test_runko_ilman_trailereita():
+    c = gitloki.Commit("r", "0" * 40, datetime(2026, 11, 24, tzinfo=TZ), OMA,
+                       "Otsikko\n\nRunko\n\nCo-Authored-By: A <a@example.com>")
+    assert c.runko == "Runko"
+    pelkka = gitloki.Commit("r", "0" * 40, datetime(2026, 11, 24, tzinfo=TZ), OMA,
+                            "Otsikko\n\nCo-Authored-By: A <a@example.com>")
+    assert pelkka.runko == ""

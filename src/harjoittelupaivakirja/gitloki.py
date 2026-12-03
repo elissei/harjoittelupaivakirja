@@ -6,6 +6,7 @@ säilyvät myös Windowsissa (cp1252-konsoli).
 
 from __future__ import annotations
 
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
@@ -14,6 +15,12 @@ from pathlib import Path
 KENTTA = "\x1f"
 TIETUE = "\x1e"
 MUOTO = f"--format=%H{KENTTA}%aI{KENTTA}%ae{KENTTA}%B{TIETUE}"
+# Git-trailerit kertovat tekijyydestä, eivät tehdystä työstä, joten ne jätetään raportista pois.
+TRAILER = re.compile(
+    r"^\s*(Co-Authored-By|Signed-off-by|Reviewed-by|Acked-by|Tested-by|Helped-by"
+    r"|Reported-by|Suggested-by|Change-Id):\s",
+    re.IGNORECASE,
+)
 
 
 class GitVirhe(Exception):
@@ -34,8 +41,12 @@ class Commit:
 
     @property
     def runko(self) -> str:
+        """Viestin runko ilman git-trailereita (Co-Authored-By, Signed-off-by ...)."""
         osat = self.viesti.split("\n", 1)
-        return osat[1].strip() if len(osat) > 1 else ""
+        if len(osat) < 2:
+            return ""
+        rivit = [r for r in osat[1].splitlines() if not TRAILER.match(r)]
+        return "\n".join(rivit).strip()
 
 
 def _git(repo: Path, *argumentit: str) -> subprocess.CompletedProcess:
@@ -56,6 +67,9 @@ def etsi_repot(polut: list[Path]) -> list[Path]:
     """Polku voi olla repo tai kansio, jonka suorat alikansiot ovat repoja.
 
     Muut tiedostot ja kansiot (arkistot, muistiinpanot) ohitetaan hiljaa.
+    Varsinaiset repot (`.git` on kansio) tulevat ennen `git worktree add`
+    -kansioita (`.git` on tiedosto), jotta yhteiset commitit näytetään
+    pääkansion nimellä.
     """
     loydetyt: dict[Path, None] = {}
     for polku in polut:
@@ -66,7 +80,7 @@ def etsi_repot(polut: list[Path]) -> list[Path]:
             for ali in sorted(polku.iterdir()):
                 if on_repo(ali):
                     loydetyt[ali.resolve()] = None
-    return list(loydetyt)
+    return sorted(loydetyt, key=lambda r: not (r / ".git").is_dir())
 
 
 def repon_email(repo: Path) -> str | None:

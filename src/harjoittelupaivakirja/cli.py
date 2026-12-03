@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None, tanaan: date | None = None, aikavyohyke=
 
     commitit: list[gitloki.Commit] = []
     ilman_emailia: list[str] = []
+    # Worktree-kansiot ja saman repon kloonit näkevät samat commitit.
+    # Jokainen commit näytetään vain kerran, ensimmäisen repon nimellä.
+    nahdyt: set[str] = set()
+    kaksoiskappaleet: dict[str, int] = {}
     try:
         for repo in repot:
             emailit = set(args.email)
@@ -83,7 +87,12 @@ def main(argv: list[str] | None = None, tanaan: date | None = None, aikavyohyke=
                     ilman_emailia.append(repo.name)
                     continue
                 emailit = {oma}
-            commitit += gitloki.lue_commitit(repo, alku, loppu, emailit, aikavyohyke)
+            for c in gitloki.lue_commitit(repo, alku, loppu, emailit, aikavyohyke):
+                if c.tiiviste in nahdyt:
+                    kaksoiskappaleet[repo.name] = kaksoiskappaleet.get(repo.name, 0) + 1
+                    continue
+                nahdyt.add(c.tiiviste)
+                commitit.append(c)
     except gitloki.GitVirhe as e:
         print(f"Virhe: {e}", file=sys.stderr)
         return PALUU_VIRHE
@@ -92,6 +101,9 @@ def main(argv: list[str] | None = None, tanaan: date | None = None, aikavyohyke=
         return PALUU_VIRHE
     for nimi in ilman_emailia:
         print(f"Huom: ohitettiin {nimi} (user.email puuttuu).", file=sys.stderr)
+    for nimi, maara in kaksoiskappaleet.items():
+        print(f"Huom: {nimi}: {maara} committia oli jo toisessa repossa (worktree tai klooni), "
+              f"ne näytetään vain kerran.", file=sys.stderr)
 
     r = raportti.rakenna(commitit, alku, loppu, timedelta(minutes=args.tauko),
                          timedelta(minutes=args.aloitus))
