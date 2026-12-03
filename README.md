@@ -1,5 +1,7 @@
 # harjoittelupaivakirja
 
+[![Testit](https://github.com/elissei/harjoittelupaivakirja/actions/workflows/testit.yml/badge.svg)](https://github.com/elissei/harjoittelupaivakirja/actions/workflows/testit.yml)
+
 Komentorivityökalu, joka kirjoittaa harjoittelupäiväkirjan omista git-commiteista. Se käy läpi projektikansion
 repot, kerää valitulta aikaväliltä vain sinun committisi ja tekee niistä Markdown-raportin: päivät, repot, tehdyt
 asiat ja arvioidun työajan. Raportin voi viedä myös PDF:ksi. Valinnaisesti Claude kirjoittaa raportista lyhyen
