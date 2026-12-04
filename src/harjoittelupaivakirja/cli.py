@@ -7,7 +7,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import aika, gitloki, raportti
+from . import __version__, aika, gitloki, raportti
 
 PALUU_OK = 0
 PALUU_OSITTAIN = 1  # raportti kirjoitettiin, mutta tiivistelmä tai PDF epäonnistui
@@ -26,6 +26,7 @@ def jasennin() -> argparse.ArgumentParser:
         prog="paivakirja",
         description="Harjoittelupäiväkirja omista git-commiteista (Markdown, valinnaisesti PDF).",
     )
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("polut", nargs="*", type=Path,
                    help="repoja tai kansioita, joiden alikansiot ovat repoja "
                         "(oletus: ~/Projects)")

@@ -11,9 +11,29 @@ kappaleen, joka sopii harjoitteluraporttiin tai opinnäytteeseen.
 - Toimii kokonaan ilman API-avainta. Tiivistelmä (`--tiivista`) ja PDF (`--pdf`) ovat valinnaisia lisäosia.
 - Tekijä tunnistetaan kunkin repon `git config user.email` -arvosta. Mitään osoitetta ei ole kovakoodattu.
 
-## Asennus (PowerShell)
+## Asennus
+
+Pelkkä käyttö (vaatii gitin ja Python 3.11+):
 
 ```powershell
+pip install git+https://github.com/elissei/harjoittelupaivakirja@v0.1.0
+```
+
+PDF-viennin kanssa:
+
+```powershell
+pip install "harjoittelupaivakirja[pdf] @ git+https://github.com/elissei/harjoittelupaivakirja@v0.1.0"
+```
+
+Komento kannattaa asentaa venviin tai `pipx`:llä
+(`pipx install git+https://github.com/elissei/harjoittelupaivakirja@v0.1.0`). Asennuksen jälkeen
+`paivakirja --version` kertoo version.
+
+### Kehitys (Windows, PowerShell)
+
+```powershell
+git clone https://github.com/elissei/harjoittelupaivakirja
+cd harjoittelupaivakirja
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"

@@ -287,3 +287,11 @@ def test_runko_ilman_trailereita():
     pelkka = gitloki.Commit("r", "0" * 40, datetime(2026, 11, 24, tzinfo=TZ), OMA,
                             "Otsikko\n\nCo-Authored-By: A <a@example.com>")
     assert pelkka.runko == ""
+
+
+def test_versio(capsys):
+    from harjoittelupaivakirja import __version__
+    with pytest.raises(SystemExit) as e:
+        cli.main(["--version"])
+    assert e.value.code == 0
+    assert capsys.readouterr().out.strip() == f"paivakirja {__version__}"

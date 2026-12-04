@@ -28,4 +28,4 @@ jobs:
       - name: Testit
         run: python -m pytest -q
       - name: Komento toimii asennettuna
-        run: paivakirja --help
+        run: paivakirja --version && paivakirja --help
